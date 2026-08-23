@@ -54,7 +54,7 @@
       <tr><td><b>${esc(fullName(c))}</b><small>${esc(c.phone)}</small></td>
       <td>${esc(c.plan||'')}</td><td>${money(c.total)}</td><td>${money(c.paid)}</td><td>${money(debt(c))}</td>
       <td>${esc(c.start||'—')}<br>${esc(c.end||'—')}</td>
-      <td><button class="mini" type="button" onclick="openPlayerWorkoutLog('${esc(c.id)}')">تمارينه</button> <button class="mini" type="button" onclick="setPlayerPin('${esc(c.id)}')">PIN</button> <button class="mini" type="button" onclick="messageCustomerWhatsApp('${esc(c.id)}')">واتساب</button> <button class="mini danger" type="button" onclick="deleteCustomer('${esc(c.id)}')">حذف</button></td></tr>`).join('')
+      <td><button class="mini" type="button" onclick="editCustomer('${esc(c.id)}')">تعديل</button> <button class="mini" type="button" onclick="openPlayerWorkoutLog('${esc(c.id)}')">تمارينه</button> <button class="mini" type="button" onclick="setPlayerPin('${esc(c.id)}')">PIN</button> <button class="mini" type="button" onclick="messageCustomerWhatsApp('${esc(c.id)}')">واتساب</button> <button class="mini danger" type="button" onclick="deleteCustomer('${esc(c.id)}')">حذف</button></td></tr>`).join('')
       ||'<tr><td colspan="7" class="empty">لا يوجد عملاء بعد</td></tr>';
   }
 
@@ -252,22 +252,56 @@
 
   async function refresh(){try{await loadData();render();}catch(e){console.error(e);alert('تعذر تحميل بيانات الإدارة:\n\n'+(e.message||e.details||'خطأ غير معروف'));}}
 
+  window.editCustomer=async id=>{
+    const c=getCustomer(id); if(!c)return alert('لم يتم العثور على العميل.');
+    const parts=String(c.name||'').trim().split(/\s+/);
+    $('customerEditId').value=c.id;
+    $('customerFirstName').value=c.first_name||parts[0]||'';
+    $('customerSecondName').value=c.second_name||parts[1]||'';
+    $('customerLastName').value=c.last_name||parts.slice(2).join(' ')||'';
+    $('customerPhone').value=c.phone||'';
+    $('customerPlan').value=c.plan||'شهري';
+    $('customerTotal').value=c.total??0; $('customerPaid').value=c.paid??0;
+    $('customerStart').value=c.start||''; $('customerEnd').value=c.end||'';
+    $('customerPin').value='';
+    $('customerFormTitle').textContent='تعديل معلومات العميل';
+    $('customerCancelEdit').hidden=false;
+    document.querySelector('[data-tab="customers"]')?.click();
+    $('customerFirstName')?.focus();
+  };
+  function resetCustomerEditor(){
+    $('customerEditId').value=''; $('customerForm')?.reset();
+    $('customerFormTitle').textContent='إضافة لاعب / عميل'; $('customerCancelEdit').hidden=true;
+  }
+  $('customerCancelEdit')?.addEventListener('click',resetCustomerEditor);
+
   $('customerForm')?.addEventListener('submit',async e=>{
     e.preventDefault();
     const first=$('customerFirstName').value.trim(),second=$('customerSecondName').value.trim(),last=$('customerLastName').value.trim(),phone=$('customerPhone').value.trim();
     const name=[first,second,last].join(' ').trim();
     const total=Number($('customerTotal').value||0),paid=Number($('customerPaid').value||0);
+    const editId=$('customerEditId').value.trim();
     if(!first||!second||!last||!phone)return alert('أدخل الاسم الأول والثاني والأخير ورقم الهاتف.');
     if(paid>total)return alert('المبلغ المدفوع لا يمكن أن يكون أكبر من الإجمالي.');
-    if(customers.some(c=>fullName(c).trim().toLocaleLowerCase()===name.toLocaleLowerCase()))return alert('يوجد لاعب آخر بنفس الاسم.');
-    const pin=$('customerPin').value.trim(); if(!/^\d{4,12}$/.test(pin))return alert('PIN اللاعب يجب أن يكون من 4 إلى 12 رقمًا.');
+    if(customers.some(c=>String(c.id)!==editId && fullName(c).trim().toLocaleLowerCase()===name.toLocaleLowerCase()))return alert('يوجد لاعب آخر بنفس الاسم.');
+    const pin=$('customerPin').value.trim();
+    if(!editId && !/^\d{4,12}$/.test(pin))return alert('PIN اللاعب يجب أن يكون من 4 إلى 12 رقمًا.');
+    const payload={name,first_name:first,second_name:second,last_name:last,phone,plan:$('customerPlan').value,total,paid,start:$('customerStart').value||null,end:$('customerEnd').value||null,updated_at:new Date().toISOString()};
+    if(editId){
+      const {error}=await supabase.from('customers').update(payload).eq('id',editId);
+      if(error)return alert('تعذر تعديل معلومات العميل:\n\n'+(error.message||error.details||''));
+      if(pin){ if(!/^\d{4,12}$/.test(pin))return alert('PIN اللاعب يجب أن يكون من 4 إلى 12 رقمًا.'); const {error:pinError}=await supabase.rpc('set_player_pin',{p_customer_id:editId,p_pin:pin}); if(pinError)return alert('تم تعديل معلومات العميل، لكن تعذر تحديث PIN:\n\n'+(pinError.message||pinError.details||'')); }
+      resetCustomerEditor(); await refresh(); alert('تم تعديل معلومات العميل بنجاح.');
+      return;
+    }
     const customerId=cid();
-    const payload={id:customerId,name,first_name:first,second_name:second,last_name:last,phone,plan:$('customerPlan').value,total,paid,start:$('customerStart').value||null,end:$('customerEnd').value||null};
-    const {error}=await supabase.from('customers').insert(payload);
+    const insertPayload={id:customerId,...payload};
+    delete insertPayload.updated_at;
+    const {error}=await supabase.from('customers').insert(insertPayload);
     if(error)return alert('تعذر حفظ العميل:\n\n'+(error.message||error.details||''));
     const {error:pinError}=await supabase.rpc('set_player_pin',{p_customer_id:customerId,p_pin:pin});
     if(pinError){await supabase.from('customers').delete().eq('id',customerId);return alert('تم إلغاء حفظ العميل لأن PIN لم يُحفظ:\n\n'+(pinError.message||pinError.details||''));}
-    e.target.reset();await refresh();alert('تم حفظ العميل وPIN بنجاح.');
+    resetCustomerEditor(); await refresh(); alert('تم حفظ العميل وPIN بنجاح.');
   });
 
   $('logWorkout')?.addEventListener('change',()=>{

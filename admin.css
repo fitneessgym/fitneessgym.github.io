@@ -7,3 +7,6 @@
 @media(max-width:800px){.name-grid{grid-template-columns:1fr;}.filters-row{width:100%;}.filters-row select,.filters-row input{width:100%;}}
 
 .weekly-days-editor{display:grid;gap:12px;margin-top:8px}.weekly-day-card{background:#101415;border:1px solid var(--line);border-radius:12px;padding:13px}.weekly-day-card h4{margin:0 0 8px;color:var(--orange)}.weekly-day-card textarea{min-height:125px;resize:vertical;width:100%;background:#090b0c;color:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;font:14px Cairo;line-height:1.8}.weekly-day-date{color:var(--muted);font-size:12px;margin-bottom:7px}.weekly-plan-badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 8px;font-size:11px;color:#ddd}
+
+.permissions-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 18px}.permissions-grid label{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.03)}#tab-employees .dash-form{max-width:620px}.staff-badge{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px}.staff-active{background:rgba(80,200,120,.15)}.staff-off{background:rgba(220,80,80,.15)}
+@media(max-width:700px){.permissions-grid{grid-template-columns:1fr}}
