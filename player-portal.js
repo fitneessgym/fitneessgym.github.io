@@ -150,4 +150,18 @@
     });
     $('playerLogout')?.addEventListener('click',()=>list.replaceChildren());
   }
+
+  if(dash){
+    const panel=document.createElement('div'),status=document.createElement('p');status.setAttribute('aria-live','polite');
+    for(const enable of [true,false]){
+      const b=document.createElement('button');b.type='button';b.className='btn outline';b.textContent=enable?'تفعيل إشعارات الهاتف':'إيقاف إشعارات الهاتف';panel.append(b);
+      b.onclick=async()=>{if(!player?.phone)return;const phone=player.phone,pin=prompt('أدخل PIN للتأكيد');if(pin===null)return;b.disabled=true;
+      const api=async(action,extra={})=>{const r=await fetch('https://tefrytkgzhaobwxwxvun.supabase.co/functions/v1/player-notifications',{method:'POST',headers:{'Content-Type':'application/json',apikey:'sb_publishable_hbHcu5xaNUUrCHxwuK7Uww_oQKwfEa8'},body:JSON.stringify({action,phone,pin,...extra})});const d=await r.json();if(!r.ok)throw Error('FAILED');return d;};
+      try{if(!('serviceWorker' in navigator)||!('PushManager' in window))throw Error('UNSUPPORTED');if(enable&&await Notification.requestPermission()!=='granted')throw Error('PERMISSION');
+      const reg=await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+      if(enable){const k=await api('push-key');const raw=atob(k.publicKey.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(k.publicKey.length/4)*4,'='));if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(raw,c=>c.charCodeAt(0))});await api('subscribe',{subscription:sub.toJSON()});status.textContent='تم تسجيل الجهاز لاستقبال الإشعارات.';}
+      else{if(sub){await api('unsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe();}status.textContent='تم إيقاف إشعارات الجهاز.';}
+      }catch(e){status.textContent=e.message==='UNSUPPORTED'?'أضف الموقع للشاشة الرئيسية وافتحه كتطبيق.':'تعذر تغيير إعداد الإشعارات. تحقق من الإذن وPIN.';}finally{b.disabled=false;}};
+    }panel.append(status);dash.prepend(panel);$('playerLogout')?.addEventListener('click',()=>{status.textContent='';});
+  }
 })();
