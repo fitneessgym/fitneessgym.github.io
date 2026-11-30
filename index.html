@@ -3,14 +3,21 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FITNESS GYM | ناديك يبدأ من هنا</title>
+<meta name="description" content="FITNESS GYM في نحالين، بيت لحم: اشتراكات النادي الرياضي، تدريبات يومية، منتجات رياضية وحجز تجربة.">
+<link rel="canonical" href="https://fitneessgym.github.io/index.html">
+<meta property="og:title" content="FITNESS GYM | ناديك يبدأ من هنا">
+<meta property="og:description" content="النادي الرياضي في نحالين، بيت لحم.">
+<meta property="og:image" content="https://fitneessgym.github.io/logo.jpeg">
+<meta property="og:url" content="https://fitneessgym.github.io/index.html">
+<meta property="og:type" content="website">
 <link rel="preconnect" href="https://kssrhadgbhtzwukrzvse.supabase.co">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header><div class="wrap nav">
-<a class="brand" href="#home"><img src="logo.jpeg"><span id="brandText">FITNESS GYM</span></a>
-<button class="menu">☰</button>
+<a class="brand" href="#home"><img src="logo.jpeg" alt="FITNESS GYM"><span id="brandText">FITNESS GYM</span></a>
+<button class="menu" type="button" aria-label="القائمة" aria-expanded="false">☰</button>
 <nav><a href="#home">الرئيسية</a><a href="#about">عن النادي</a><a href="#services">الخدمات</a><a href="#plans">الاشتراكات</a><a href="#products">المنتجات</a><a href="#gallery">المعرض</a><a href="#daily-workouts">التدريبات اليومية</a><a href="#player-portal">بوابة اللاعب</a><a href="#calories">حاسبة السعرات</a><a href="#contact">تواصل</a><a href="admin-login.html">دخول الإدارة</a></nav>
 </div></header>
 
@@ -24,7 +31,7 @@
 <section id="about" class="section"><div class="wrap grid">
 <div><div class="tag" id="aboutTag">من نحن</div><h2 id="aboutTitle">مكانك لبناء نسخة أقوى منك</h2><p id="aboutText">FITNESS GYM هو المكان الذي يجمع التدريب الجاد، المعدات، التحفيز والبيئة المناسبة لتصل إلى أهدافك.</p>
 <div class="features" id="features"></div></div>
-<div class="logo-box"><img src="logo.jpeg"></div>
+<div class="logo-box"><img src="logo.jpeg" alt="شعار FITNESS GYM" loading="lazy" decoding="async"></div>
 </div></section>
 
 <section id="services" class="section dark"><div class="wrap"><div class="tag">الخدمات</div><h2>كل ما تحتاجه في مكان واحد</h2>
@@ -93,7 +100,7 @@
 <section id="contact" class="section contact"><div class="wrap grid">
 <div><div class="tag" id="contactTag">تواصل معنا</div><h2 id="contactTitle">جاهز تبدأ؟</h2><p id="contactText">تواصل معنا للحجز والاستفسار عن الاشتراكات.</p>
 <div class="contact-list"><p>📞 <b>الهاتف:</b> <span id="phone">+972 54-670-0672</span></p><p>💬 <b>واتساب:</b> <span id="whatsapp">+972 54-670-0672</span></p><p>📍 <b>العنوان:</b> <span id="address">بيت لحم - نحالين - وسط البلد</span></p><p>🕒 <b>الدوام:</b> <span id="hours">السبت – الخميس | 06:00 – 23:00</span></p></div>
-<a id="whatsappLink" class="btn whatsapp" href="https://wa.me/972546700672" target="_blank">تواصل عبر واتساب</a></div>
+<a id="whatsappLink" class="btn whatsapp" href="https://wa.me/972546700672" target="_blank" rel="noopener noreferrer">تواصل عبر واتساب</a></div>
 <form onsubmit="sendForm(event)"><h3>احجز تجربة</h3><input id="contactName" required placeholder="الاسم"><input id="contactPhone" required placeholder="رقم الهاتف"><select id="plan"><option>شهري</option><option>3 أشهر</option><option>سنوي</option></select><textarea id="message" rows="4" placeholder="ملاحظات"></textarea><button class="btn orange">إرسال الطلب</button></form>
 </div></section>
 
@@ -165,8 +172,8 @@
       "الكمية: 1",
       "",
       "يرجى تأكيد الطلب وتزويدي بتفاصيل الدفع والاستلام."
-    ].join("\\n");
-    window.open("https://wa.me/" + waNumber(business) + "?text=" + encodeURIComponent(msg), "_blank");
+    ].join("\n");
+    window.open("https://wa.me/" + waNumber(business) + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
   };
 
   function loadBusinessWhatsApp() {
@@ -200,14 +207,14 @@
         return;
       }
 
-      container.innerHTML = data.map(function (p) {
+      container.innerHTML = data.map(function (p, index) {
         const imageUrl = publicProductImage(p.image_url || p.image);
         const image = imageUrl
-          ? '<img src="' + esc(imageUrl) + '" alt="' + esc(p.name) + '" loading="eager" fetchpriority="high" decoding="async" style="width:100%;height:220px;object-fit:cover;border-radius:12px 12px 0 0;">'
+          ? '<img src="' + esc(imageUrl) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async" style="width:100%;height:220px;object-fit:cover;border-radius:12px 12px 0 0;">'
           : '<div class="product-placeholder">🏋️</div>';
         const stock = Number(p.stock || 0);
         const buy = stock > 0
-          ? '<button class="btn orange product-buy" type="button" onclick="buyProductWhatsApp(\'' + esc(p.name).replace(/'/g, "\\'") + '\',' + Number(p.price || 0) + ',' + stock + ')">🛒 شراء عبر واتساب</button>'
+          ? '<button class="btn orange product-buy" type="button" data-product-index="' + index + '">🛒 شراء عبر واتساب</button>'
           : '<button class="btn product-buy" type="button" disabled>غير متوفر حاليًا</button>';
 
         return '<article class="card product-card">' +
@@ -222,6 +229,7 @@
           '</div>' +
         '</article>';
       }).join("");
+      container.querySelectorAll("[data-product-index]").forEach(button => button.addEventListener("click", () => { const p = data[Number(button.dataset.productIndex)]; if (p) window.buyProductWhatsApp(p.name, p.price, p.stock); }));
     } catch (error) {
       console.error("Products loading error:", error);
       container.innerHTML = '<p class="note">تعذر تحميل المنتجات حاليًا.</p>';
