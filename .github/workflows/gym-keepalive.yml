@@ -11,8 +11,8 @@ jobs:
     steps:
       - name: Check dedicated read-only RPC
         env:
-          SUPABASE_URL: https://kssrhadgbhtzwukrzvse.supabase.co
-          SUPABASE_PUBLIC_KEY: sb_publishable_cWZvKw5zlSoocpRS2Xjc_g_E3DVPbc8
+          SUPABASE_URL: https://tefrytkgzhaobwxwxvun.supabase.co
+          SUPABASE_PUBLIC_KEY: sb_publishable_hbHcu5xaNUUrCHxwuK7Uww_oQKwfEa8
         run: |
           curl --fail-with-body --silent --show-error --max-time 30 --retry 2 \
             --header "apikey: $SUPABASE_PUBLIC_KEY" \
