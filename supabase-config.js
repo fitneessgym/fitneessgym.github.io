@@ -8,5 +8,5 @@ window.SUPABASE_ANON_KEY = 'sb_publishable_hbHcu5xaNUUrCHxwuK7Uww_oQKwfEa8';
 window.supabaseClient = window.supabase.createClient(
   window.SUPABASE_URL,
   window.SUPABASE_ANON_KEY,
-  { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
+  { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, experimental: { passkey: true } } }
 );
