@@ -150,7 +150,7 @@ if(loginForm){
       if(error) throw error;
       status.textContent='تم تفعيل مفتاح الدخول بنجاح.';
       await refresh();
-    }catch(e){status.textContent='تعذر تفعيل مفتاح الدخول. تحقق من إعدادات الجهاز وحاول مجددًا.';}
+    }catch(e){const name=String(e?.name||'Error');const code=String(e?.code||'');const message=String(e?.message||'Unknown error').slice(0,300);console.warn('Passkey registration failed:',name,code,message);status.textContent='تعذر تفعيل مفتاح الدخول: '+name+' '+code+' — '+message;}
     finally{busy=false;register.disabled=false;}
   });
 })();
