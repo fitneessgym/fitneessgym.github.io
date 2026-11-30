@@ -135,4 +135,19 @@
     }));
     $('playerLogout')?.addEventListener('click',()=>{status.textContent='';});
   }
+
+  if(dash){
+    const section=document.createElement('section'),button=document.createElement('button'),list=document.createElement('div');
+    button.type='button';button.className='btn outline';button.textContent='🔔 إشعاراتي';section.append(button,list);dash.prepend(section);
+    button.addEventListener('click',async()=>{
+      if(!player?.phone)return;
+      const pin=prompt('أدخل PIN لعرض إشعاراتك');if(pin===null)return;
+      const owner=player.id;button.disabled=true;list.textContent='جاري التحميل...';
+      const call=async(action,id)=>{const r=await fetch('https://tefrytkgzhaobwxwxvun.supabase.co/functions/v1/player-notifications',{method:'POST',headers:{'Content-Type':'application/json',apikey:'sb_publishable_hbHcu5xaNUUrCHxwuK7Uww_oQKwfEa8'},body:JSON.stringify({action,id,phone:player.phone,pin})});const d=await r.json();if(!r.ok)throw Error('FAILED');return d;};
+      try{const d=await call('list');if(player?.id!==owner)return;list.replaceChildren();if(!d.notifications.length)list.textContent='لا توجد إشعارات.';
+      for(const n of d.notifications){const item=document.createElement('article'),title=document.createElement('strong'),body=document.createElement('p');title.textContent=n.title;body.textContent=n.body;item.append(title,body);list.append(item);}
+      }catch(_){if(player?.id===owner)list.textContent='تعذر عرض الإشعارات. تحقق من PIN.';}finally{button.disabled=false;}
+    });
+    $('playerLogout')?.addEventListener('click',()=>list.replaceChildren());
+  }
 })();
