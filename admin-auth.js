@@ -74,3 +74,83 @@ if(loginForm){
   initAdminAuth();
   document.getElementById('logoutBtn')?.addEventListener('click',logoutAdmin);
 }
+
+/* Passkeys: Supabase verifies WebAuthn and issues the normal Auth session.
+   Existing admin membership check remains mandatory. */
+(function setupAdminPasskeys(){
+  const auth=window.supabaseClient?.auth;
+  const login=document.getElementById('adminPasskeyLogin');
+  const manage=document.getElementById('adminPasskeyManage');
+  if(!window.isSecureContext || !window.PublicKeyCredential || !auth) return;
+  if(login && typeof auth.signInWithPasskey==='function'){
+    login.hidden=false;
+    login.addEventListener('click',async()=>{
+      const msg=document.getElementById('loginError');
+      const submit=loginForm.querySelector('button[type="submit"]');
+      login.disabled=true; submit.disabled=true; msg.textContent='';
+      try{
+        const {data,error}=await auth.signInWithPasskey();
+        if(error || !data?.session) throw error || new Error('No session');
+        if(!await verifyAdminSession()){
+          await auth.signOut();
+          sessionStorage.removeItem(ADMIN_SESSION);
+          throw new Error('Not an admin');
+        }
+        sessionStorage.setItem(ADMIN_SESSION,'1');
+        window.location.replace('admin.html');
+      }catch(e){
+        msg.textContent='تعذر الدخول بمفتاح الدخول. يمكنك المحاولة مجددًا أو استخدام كلمة المرور.';
+      }finally{login.disabled=false;submit.disabled=false;}
+    });
+  }
+  if(!manage || typeof auth.registerPasskey!=='function' || !auth.passkey) return;
+  const panel=document.getElementById('adminPasskeyPanel');
+  const status=document.getElementById('adminPasskeyStatus');
+  const list=document.getElementById('adminPasskeyList');
+  const register=document.getElementById('adminPasskeyRegister');
+  let busy=false;
+  async function refresh(){
+    const {data,error}=await auth.passkey.list();
+    if(error) throw error;
+    list.replaceChildren();
+    for(const key of data||[]){
+      const row=document.createElement('p');
+      const label=document.createElement('span');
+      label.textContent=(key.friendly_name||'مفتاح دخول')+' ';
+      const remove=document.createElement('button');
+      remove.type='button';remove.className='btn outline';remove.textContent='حذف';
+      remove.addEventListener('click',async()=>{
+        if(busy || !confirm('حذف مفتاح الدخول هذا؟')) return;
+        busy=true;remove.disabled=true;
+        try{
+          if(!await verifyAdminSession()) throw new Error('Unauthorized');
+          const {error}=await auth.passkey.delete({passkeyId:key.id});
+          if(error) throw error;
+          await refresh();status.textContent='تم حذف مفتاح الدخول.';
+        }catch(e){status.textContent='تعذر حذف مفتاح الدخول.';}
+        finally{busy=false;remove.disabled=false;}
+      });
+      row.append(label,remove);list.append(row);
+    }
+  }
+  verifyAdminSession().then(ok=>{if(ok) manage.hidden=false;}).catch(()=>{});
+  manage.addEventListener('click',async()=>{
+    if(busy) return;
+    panel.hidden=!panel.hidden;
+    if(panel.hidden) return;
+    try{if(!await verifyAdminSession()) throw new Error('Unauthorized');await refresh();}
+    catch(e){status.textContent='تعذر تحميل مفاتيح الدخول.';}
+  });
+  register.addEventListener('click',async()=>{
+    if(busy) return;
+    busy=true;register.disabled=true;
+    try{
+      if(!await verifyAdminSession()) throw new Error('Unauthorized');
+      const {error}=await auth.registerPasskey();
+      if(error) throw error;
+      status.textContent='تم تفعيل مفتاح الدخول بنجاح.';
+      await refresh();
+    }catch(e){status.textContent='تعذر تفعيل مفتاح الدخول. تحقق من إعدادات الجهاز وحاول مجددًا.';}
+    finally{busy=false;register.disabled=false;}
+  });
+})();
