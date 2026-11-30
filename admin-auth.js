@@ -5,9 +5,9 @@ function isAdminLoggedIn(){return sessionStorage.getItem(ADMIN_SESSION)==='1';}
 
 async function verifyAdminSession(){
   if(!window.supabaseClient) return false;
-  const {data,error}=await window.supabaseClient.auth.getSession();
-  if(error || !data?.session?.user) return false;
-  const {data:admin,error:adminError}=await window.supabaseClient.from('admin_users').select('user_id,email,role').eq('user_id',data.session.user.id).maybeSingle();
+  const {data,error}=await window.supabaseClient.auth.getUser();
+  if(error || !data?.user) return false;
+  const {data:admin,error:adminError}=await window.supabaseClient.from('admin_users').select('user_id,email,role').eq('user_id',data.user.id).maybeSingle();
   return !adminError && !!admin;
 }
 
@@ -64,8 +64,8 @@ if(loginForm){
       sessionStorage.setItem(ADMIN_SESSION,'1');
       window.location.replace('admin.html');
     }catch(err){
-      console.error(err);
-      error.textContent=err.message||'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+      console.warn('Admin login failed');
+      error.textContent='تعذر تسجيل الدخول. تحقق من البيانات وصلاحية الحساب.';
       btn.disabled=false;
       btn.textContent='تسجيل الدخول';
     }

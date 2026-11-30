@@ -173,3 +173,6 @@ radial-gradient(circle at 50% 60%,rgba(255,105,0,.08),transparent 45%)}
   .hero-video-bg .hero-bg-video{display:none}
   .hero-video-bg{background:linear-gradient(135deg,#080b12,#111827)}
 }
+
+/* Narrow-screen overflow safeguards */
+@media(max-width:850px){.player-panel,.player-dashboard,.calorie-form,.calorie-result,.workout-card,.player-meal-day{min-width:0;overflow-wrap:anywhere}.player-summary>div,.player-nutrition-grid>div,.field-grid-public>label{min-width:0}}

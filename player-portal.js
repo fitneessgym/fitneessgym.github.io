@@ -14,7 +14,7 @@
     return d;
   };
   const loginBox = $('playerLoginBox'), dash = $('playerDashboard'), form = $('playerLoginForm');
-  let player = null;
+  let player = null, submitting = false;
 
   function workoutCard(w, future){
     const status = future ? '<span class="player-status upcoming">قادمة</span>' : '<span class="player-status done">منجزة</span>';
@@ -36,19 +36,21 @@
     const nutritionHtml=n?`<div class="player-nutrition-grid"><div><b>${Math.round(n.bmr||0)}</b><small>BMR</small></div><div><b>${Math.round(n.tdee||0)}</b><small>TDEE</small></div><div><b>${Math.round(n.target_calories ?? n.daily_calories ?? 0)}</b><small>السعرات المستهدفة</small></div><div><b>${Math.round(n.protein_g||0)}غ</b><small>بروتين</small></div><div><b>${Math.round(n.carbs_g||0)}غ</b><small>كربوهيدرات</small></div><div><b>${Math.round(n.fats_g||0)}غ</b><small>دهون</small></div></div>`:'<div class="player-empty">لم يتم حفظ ملف سعرات لك بعد.</div>';
     const menuHtml=weekly&&Array.isArray(weekly.days)?`<div class="player-weekly-head"><div><b>خطة الأكل لهذا الأسبوع</b><small>الهدف: ${esc(({build:'بناء عضل',cardio:'كارديو / لياقة',cut:'تنشيف / خسارة دهون'})[weekly.goal]||weekly.goal||'—')} • نوع الجسم: ${esc(({ectomorph:'نحيف',mesomorph:'رياضي',endomorph:'ممتلئ'})[weekly.body_type]||weekly.body_type||'—')}</small><small>تتحدث تلقائيًا مع بداية كل أسبوع</small></div><span class="weekly-plan-badge">${esc(weekly.week_start||'')}</span></div><div class="player-meal-days">${weekly.days.map(d=>`<article class="player-meal-day"><h4>${esc(d.day||'اليوم')} <small>${esc(d.date||'')}</small></h4>${(Array.isArray(d.meals)?d.meals:[]).map(m=>`<div class="player-meal"><div><b>${esc(m.name||'وجبة')}</b><span>${esc(m.food||'—')}</span></div><strong>${m.calories!=null?Math.round(Number(m.calories))+' kcal':''}</strong></div>`).join('')}</article>`).join('')}</div><p class="player-food-note">الخطة عامة للتوجيه وليست بديلًا عن تقييم اختصاصي تغذية. يمكن للإدارة تعديلها أسبوعيًا حسب احتياج اللاعب.</p>`:'<div class="player-empty">لا توجد خطة أكل أسبوعية محفوظة لك حاليًا.</div>';
     $('playerNutrition').innerHTML=nutritionHtml+`<div class="player-weekly-meals">${menuHtml}</div>`;
-    $('playerSummary').innerHTML=`<div><b>${upcoming.length}</b><small>تمارين قادمة</small></div><div><b>${history.length}</b><small>تمارين سابقة</small></div><div><b>${player.phone||'—'}</b><small>رقم اللاعب</small></div>`;
+    $('playerSummary').innerHTML=`<div><b>${upcoming.length}</b><small>تمارين قادمة</small></div><div><b>${history.length}</b><small>تمارين سابقة</small></div><div><b>${esc(player.phone||'—')}</b><small>رقم اللاعب</small></div>`;
     loginBox.hidden=true; dash.hidden=false;
     location.hash='player-portal';
   }
 
   form?.addEventListener('submit',async e=>{
     e.preventDefault();
+    if(submitting) return;
     const rawPhone=$('playerPhone').value;
     const phone=normalizePhone(rawPhone), pin=$('playerPin').value.trim(), msg=$('playerLoginMsg');
     if(!phone || !/^\d{7,15}$/.test(phone)){ msg.textContent='أدخل رقم الهاتف بشكل صحيح، مثال: 0524500450.'; return; }
     if(!/^\d{4,12}$/.test(pin)){ msg.textContent='أدخل PIN مكوّنًا من 4 إلى 12 رقمًا.'; return; }
     const supabase = window.supabaseClient;
     if(!supabase){msg.textContent='تعذر تحميل الاتصال بقاعدة البيانات. أعد تحميل الصفحة وحاول مرة أخرى.';return;}
+    submitting=true; const button=form.querySelector('button[type=submit]'); if(button) button.disabled=true;
     msg.textContent='جاري التحقق...';
     try{
       const {data,error}=await supabase.rpc('player_login',{p_phone:phone,p_pin:pin});
@@ -88,7 +90,7 @@
       sessionStorage.setItem('fitness_player_session','1');
       render(data); msg.textContent=''; form.reset();
     }catch(err){
-      console.error(err);
+      console.warn('Player login failed');
       const message=String(err?.message||'');
       msg.textContent=message.includes('TOO_MANY_PLAYER_LOGIN_ATTEMPTS')
         ? 'تم إيقاف محاولات الدخول مؤقتًا بسبب كثرة المحاولات. حاول مرة أخرى بعد 15 دقيقة.'
@@ -97,7 +99,7 @@
         : message.includes('PLAYER_LOGIN_RPC_DENIED')
         ? 'صلاحية تسجيل دخول اللاعب غير مفعّلة في Supabase. شغّل قسم Player Portal من ملف supabase-schema.sql ثم أعد المحاولة.'
         : 'بيانات الدخول غير صحيحة. تأكد من رقم الهاتف وPIN، وإذا كان PIN جديدًا فعيّنه من زر PIN في لوحة الإدارة.';
-    }
+    } finally { submitting=false; if(button) button.disabled=false; }
   });
-  $('playerLogout')?.addEventListener('click',()=>{player=null;sessionStorage.removeItem('fitness_player_session');dash.hidden=true;loginBox.hidden=false;$('playerLoginMsg').textContent='تم تسجيل الخروج.';});
+  $('playerLogout')?.addEventListener('click',()=>{player=null; ['playerName','playerMembership','playerSummary','playerUpcoming','playerHistory','playerNutrition'].forEach(id=>{const el=$(id);if(el)el.textContent='';}); form.reset();sessionStorage.removeItem('fitness_player_session');dash.hidden=true;loginBox.hidden=false;$('playerLoginMsg').textContent='تم تسجيل الخروج.';});
 })();
