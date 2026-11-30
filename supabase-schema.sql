@@ -290,7 +290,7 @@ begin
 end;
 $$;
 
-revoke all on function public.save_player_nutrition(text,text,integer,numeric,numeric,text,text,numeric,numeric,numeric,numeric,numeric,numeric,numeric) from public;
+revoke all on function public.save_player_nutrition(text,text,integer,numeric,numeric,text,text,numeric,numeric,numeric,numeric,numeric,numeric,numeric) from public, anon;
 grant execute on function public.save_player_nutrition(text,text,integer,numeric,numeric,text,text,numeric,numeric,numeric,numeric,numeric,numeric,numeric) to authenticated;
 
 -- Player workout tracking
@@ -422,6 +422,10 @@ begin
   where customer_id=p_customer_id
   limit 1;
 
+  kcal := coalesce(kcal, 2000);
+  goal_value := coalesce(goal_value, 'build');
+  body_value := coalesce(body_value, 'mesomorph');
+
   select * into result from public.customer_nutrition_weekly_plans
     where customer_id=p_customer_id and week_start=p_week_start limit 1;
   if found then return result; end if;
@@ -461,7 +465,7 @@ $$;
 
 revoke all on function public.player_week_start(date) from public;
 grant execute on function public.player_week_start(date) to anon, authenticated;
-revoke all on function public.ensure_player_weekly_plan(text,date) from public;
+revoke all on function public.ensure_player_weekly_plan(text,date) from public, anon, authenticated;
 
 notify pgrst, 'reload schema';
 
@@ -540,7 +544,7 @@ begin
 end;
 $$;
 
-revoke all on function public.set_player_pin(text,text) from public;
+revoke all on function public.set_player_pin(text,text) from public, anon;
 grant execute on function public.set_player_pin(text,text) to authenticated;
 
 create or replace function public.player_login(p_phone text, p_pin text)
@@ -562,7 +566,7 @@ begin
 
   if length(normalized_phone) < 7 or length(normalized_phone) > 15
      or pin_value !~ '^[0-9]{4,12}$' then
-    raise exception 'INVALID_PLAYER_LOGIN';
+    return jsonb_build_object('error', 'INVALID_PLAYER_LOGIN');
   end if;
 
   select * into attempt
@@ -608,7 +612,7 @@ begin
       where phone_key = v_phone_key;
     end if;
 
-    raise exception 'INVALID_PLAYER_LOGIN';
+    return jsonb_build_object('error', 'INVALID_PLAYER_LOGIN');
   end if;
 
   if length(c.player_pin_hash) = 64 then
