@@ -102,4 +102,37 @@
     } finally { submitting=false; if(button) button.disabled=false; }
   });
   $('playerLogout')?.addEventListener('click',()=>{player=null; ['playerName','playerMembership','playerSummary','playerUpcoming','playerHistory','playerNutrition'].forEach(id=>{const el=$(id);if(el)el.textContent='';}); form.reset();sessionStorage.removeItem('fitness_player_session');dash.hidden=true;loginBox.hidden=false;$('playerLoginMsg').textContent='تم تسجيل الخروج.';});
+
+  if(form && window.isSecureContext && window.PublicKeyCredential && location.hostname==='fitgym.mooo.com'){
+    const make=(label,parent)=>{const b=document.createElement('button');b.type='button';b.className='btn outline';b.textContent=label;parent.append(b);return b;};
+    const login=make('الدخول باستخدام Face ID / Passkey',form);
+    const panel=document.createElement('div');dash.prepend(panel);
+    const reg=make('تفعيل Face ID / Passkey',panel),del=make('حذف جميع مفاتيح الدخول',panel);
+    const status=document.createElement('p');status.setAttribute('aria-live','polite');panel.append(status);
+    async function api(action,body={}){
+      const res=await fetch(window.SUPABASE_URL+'/functions/v1/player-passkeys',{method:'POST',headers:{'Content-Type':'application/json',apikey:window.SUPABASE_ANON_KEY},body:JSON.stringify({action,...body})});
+      const data=await res.json();if(!res.ok||data.error)throw Error('PASSKEY_FAILED');return data;
+    }
+    async function run(button,msg,fn){if(submitting)return;submitting=true;button.disabled=true;msg.textContent='جاري التحقق...';try{await fn();}catch(e){msg.textContent='تعذر تنفيذ العملية. حاول مرة أخرى أو استخدم رقم الهاتف وPIN.';}finally{submitting=false;button.disabled=false;}}
+    const lib=()=>import('https://esm.sh/@simplewebauthn/browser@13.2.2?bundle');
+    login.addEventListener('click',()=>run(login,$('playerLoginMsg'),async()=>{
+      const w=await lib(), c=await api('login-options');
+      const response=await w.startAuthentication({optionsJSON:c.options});
+      const data=await api('login-verify',{challengeId:c.challengeId,response});
+      if(!data.customer)throw Error('INVALID');sessionStorage.setItem('fitness_player_session','1');render(data);form.reset();$('playerLoginMsg').textContent='';
+    }));
+    reg.addEventListener('click',()=>run(reg,status,async()=>{
+      if(!player?.phone)throw Error('LOGIN');
+      const pin=prompt('أدخل PIN الحالي لتأكيد تفعيل مفتاح الدخول');if(pin===null){status.textContent='تم الإلغاء.';return;}
+      const w=await lib(),c=await api('register-options',{phone:player.phone,pin});
+      const response=await w.startRegistration({optionsJSON:c.options});
+      await api('register-verify',{challengeId:c.challengeId,response});status.textContent='تم تفعيل مفتاح الدخول بنجاح.';
+    }));
+    del.addEventListener('click',()=>run(del,status,async()=>{
+      if(!player?.phone||!confirm('حذف جميع مفاتيح الدخول لهذا الحساب؟')){status.textContent='تم الإلغاء.';return;}
+      const pin=prompt('أدخل PIN الحالي لتأكيد الحذف');if(pin===null){status.textContent='تم الإلغاء.';return;}
+      await api('delete-all',{phone:player.phone,pin});status.textContent='تم حذف مفاتيح الدخول.';
+    }));
+    $('playerLogout')?.addEventListener('click',()=>{status.textContent='';});
+  }
 })();
