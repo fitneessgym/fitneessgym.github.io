@@ -23,12 +23,12 @@
       <div id="loginError" class="login-error" role="alert"></div>
       <a class="back-link" href="reset-password.html">نسيت كلمة المرور؟ تغيير كلمة السر</a>
       <button class="btn orange" type="submit">تسجيل الدخول</button>
-      <a class="back-link" href="index.html">العودة للموقع</a>
+      <button class="btn outline" type="button" id="adminPasskeyLogin" hidden>الدخول باستخدام Face ID / Passkey</button><a class="back-link" href="index.html">العودة للموقع</a>
     </form>
   </div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js"></script>
-<script src="admin-auth.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
+<script src="supabase-config.js?v=passkey1"></script>
+<script src="admin-auth.js?v=passkey1"></script>
 </body>
 </html>
