@@ -1,0 +1,21 @@
+name: Gym database availability
+on:
+  schedule:
+    - cron: '23 */8 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check dedicated read-only RPC
+        env:
+          SUPABASE_URL: https://kssrhadgbhtzwukrzvse.supabase.co
+          SUPABASE_PUBLIC_KEY: sb_publishable_cWZvKw5zlSoocpRS2Xjc_g_E3DVPbc8
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 30 --retry 2 \
+            --header "apikey: $SUPABASE_PUBLIC_KEY" \
+            --header "Content-Type: application/json" \
+            --data '{}' --write-out '\nHTTP %{http_code}\n' \
+            "$SUPABASE_URL/rest/v1/rpc/gym_keep_alive"
