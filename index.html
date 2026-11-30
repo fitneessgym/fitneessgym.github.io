@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://tefrytkgzhaobwxwxvun.supabase.co">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="style.css">
-</head>
+<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#111111"><link rel="apple-touch-icon" href="/logo.jpeg"></head>
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="#home"><img src="logo.jpeg" alt="FITNESS GYM" decoding="async"><span id="brandText">FITNESS GYM</span></a>
@@ -240,4 +240,4 @@
   else loadStoreProducts();
 })();
 </script>
-</body></html>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});</script></body></html>
